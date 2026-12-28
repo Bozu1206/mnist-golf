@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>mnist-golf</title>
@@ -35,17 +35,17 @@
 </style>
 </head>
 <body>
-<h1>Dessine un chiffre</h1>
+<h1>Draw a digit</h1>
 <div class="row">
   <canvas id="pad" width="280" height="280"></canvas>
-  <div class="side"><canvas id="small" width="28" height="28"></canvas>ce que voient les modèles</div>
-  <div class="side"><div class="digit" id="golf">–</div>mnist.py (3 lignes)</div>
+  <div class="side"><canvas id="small" width="28" height="28"></canvas>what the models see</div>
+  <div class="side"><div class="digit" id="golf">–</div>mnist.py (3 lines)</div>
   <div class="side"><div class="digit" id="cnn">–</div>CNN</div>
 </div>
-<button id="clear">Effacer</button>
+<button id="clear">Clear</button>
 
 <div id="compare">
-  <div id="loading">Chargement de la comparaison…</div>
+  <div id="loading">Loading the comparison…</div>
 </div>
 
 <script>
@@ -107,7 +107,7 @@ async function classify() {
 }
 
 // ---- comparison on the MNIST test set ----
-const pct = (x, d = 2) => (100 * x).toFixed(d).replace('.', ',') + ' %';
+const pct = (x, d = 2) => (100 * x).toFixed(d) + '%';
 
 function renderCompare(s) {
   const g = s.golf, c = s.cnn;
@@ -119,44 +119,44 @@ function renderCompare(s) {
   let bars = '', grid = '';
   for (let t = 0; t <= top + 1e-9; t += top / 4)
     grid += `<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/>` +
-            `<text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${Math.round(t * 100)} %</text>`;
+            `<text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${Math.round(t * 100)}%</text>`;
   for (let k = 0; k < 10; k++) {
     const x = L + step * k + step / 2;
     for (const [m, dx, col] of [[g, -bw - 1, 'var(--golf)'], [c, 1, 'var(--cnn)']]) {
       const e = 1 - m.per_digit[k];
       bars += `<rect x="${x + dx}" y="${y(e)}" width="${bw}" height="${y(0) - y(e)}" rx="2" fill="${col}">` +
-              `<title>chiffre ${k} : ${pct(e, 1)} d'erreurs</title></rect>`;
+              `<title>digit ${k}: ${pct(e, 1)} errors</title></rect>`;
     }
     bars += `<text x="${x}" y="${H - 6}" text-anchor="middle" style="fill:#222;font-weight:600">${k}</text>`;
   }
-  const seg = (v, col, label) => `<div style="flex:${v};background:${col}" title="${label} : ${pct(v)}"></div>`;
+  const seg = (v, col, label) => `<div style="flex:${v};background:${col}" title="${label}: ${pct(v)}"></div>`;
   document.getElementById('compare').innerHTML = `
     <div class="card">
-      <h2>Comparaison sur le jeu de test</h2>
-      <p class="note">${s.n.toLocaleString('fr')} images MNIST que ni l'un ni l'autre n'a vues.</p>
+      <h2>Comparison on the test set</h2>
+      <p class="note">${s.n.toLocaleString('en')} MNIST images that neither model saw during training.</p>
       <table>
         <tr><th></th><th class="golf">mnist.py</th><th class="cnn">CNN</th></tr>
-        <tr><td>précision</td><td class="big">${pct(g.accuracy)}</td><td class="big">${pct(c.accuracy)}</td></tr>
-        <tr><td>erreurs</td><td>${Math.round((1 - g.accuracy) * s.n)}</td><td>${Math.round((1 - c.accuracy) * s.n)}</td></tr>
-        <tr><td>paramètres</td><td>${g.params}</td><td>${c.params}</td></tr>
-        <tr><td>taille</td><td>${g.size}</td><td>${c.size}</td></tr>
-        <tr><td>temps par image</td><td>${g.ms_per_image.toFixed(2).replace('.', ',')} ms</td><td>${c.ms_per_image.toFixed(2).replace('.', ',')} ms</td></tr>
+        <tr><td>accuracy</td><td class="big">${pct(g.accuracy)}</td><td class="big">${pct(c.accuracy)}</td></tr>
+        <tr><td>errors</td><td>${Math.round((1 - g.accuracy) * s.n)}</td><td>${Math.round((1 - c.accuracy) * s.n)}</td></tr>
+        <tr><td>parameters</td><td>${g.params}</td><td>${c.params}</td></tr>
+        <tr><td>size</td><td>${g.size}</td><td>${c.size}</td></tr>
+        <tr><td>time per image</td><td>${g.ms_per_image.toFixed(2)} ms</td><td>${c.ms_per_image.toFixed(2)} ms</td></tr>
       </table>
     </div>
     <div class="card">
-      <h2>Qui a raison ?</h2>
+      <h2>Who is right?</h2>
       <div class="legend">
-        <span><i style="background:#8a8478"></i>les deux : ${pct(s.both)}</span>
-        <span><i style="background:var(--cnn)"></i>seul le CNN : ${pct(s.only_cnn)}</span>
-        <span><i style="background:var(--golf)"></i>seul mnist.py : ${pct(s.only_golf)}</span>
-        <span><i style="background:#d8d2c6"></i>aucun : ${pct(s.neither)}</span>
+        <span><i style="background:#8a8478"></i>both: ${pct(s.both)}</span>
+        <span><i style="background:var(--cnn)"></i>only the CNN: ${pct(s.only_cnn)}</span>
+        <span><i style="background:var(--golf)"></i>only mnist.py: ${pct(s.only_golf)}</span>
+        <span><i style="background:#d8d2c6"></i>neither: ${pct(s.neither)}</span>
       </div>
       <div class="stack">
-        ${seg(s.both, '#8a8478', 'les deux')}${seg(s.only_cnn, 'var(--cnn)', 'seul le CNN')}${seg(s.only_golf, 'var(--golf)', 'seul mnist.py')}${seg(s.neither, '#d8d2c6', 'aucun')}
+        ${seg(s.both, '#8a8478', 'both')}${seg(s.only_cnn, 'var(--cnn)', 'only the CNN')}${seg(s.only_golf, 'var(--golf)', 'only mnist.py')}${seg(s.neither, '#d8d2c6', 'neither')}
       </div>
     </div>
     <div class="card">
-      <h2>Taux d'erreur par chiffre</h2>
+      <h2>Error rate per digit</h2>
       <div class="legend"><span><i style="background:var(--golf)"></i>mnist.py</span><span><i style="background:var(--cnn)"></i>CNN</span></div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${grid}${bars}</svg>
     </div>`;

@@ -41,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("évaluation des deux modèles sur le jeu de test…")
+    print("evaluating both models on the test set...")
     STATS = json.dumps(compare.stats()).encode()
     print("http://localhost:8000")
     HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()

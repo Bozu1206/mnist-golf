@@ -1,6 +1,6 @@
 # mnist-golf
 
-Un classifieur MNIST en 3 lignes de NumPy, sans entraînement au moment de l'exécution :
+An MNIST classifier in three lines of NumPy, with no training at run time:
 
 ```python
 from numpy import*
@@ -8,66 +8,54 @@ d=gradient
 p=argmin([*b"+0GZe1hI-YUmra./_J&UyWxx=xq3f+2_e|#p&fw&0 &SsG-R.b%]Ho@9P"]**c_[11:21]@fft.irfftn(X*d(d(X))).T[:,:3].flat[:57])
 ```
 
-`X` est une image 28×28, `p` le chiffre prédit.
+`X` is a 28×28 image and `p` the predicted digit. It gets **95.11%** of the 10,000 MNIST test images right.
 
-**Précision : 95,11 %** sur les 10 000 images de test de MNIST.
+[HOW_IT_WORKS.md](HOW_IT_WORKS.md) explains the code step by step, with the mathematics and figures.
 
-## Utilisation
+## Usage
 
 ```bash
 pip install numpy torch
-python evaluate.py        # télécharge le jeu de test et mesure la précision
-python evaluate.py 1000   # sur les 1000 premières images seulement
+python evaluate.py        # downloads the test set and measures the accuracy
+python evaluate.py 1000   # on the first 1000 images only
+python server.py          # drawing interface at http://localhost:8000
 ```
 
-Pour dessiner un chiffre à la souris :
-
-```bash
-python server.py          # puis ouvrir http://localhost:8000
-```
-
-Depuis Python :
+From Python:
 
 ```python
 from classify import predict
-predict(image)  # image 28x28, n'importe quelle échelle (0-255 ou 0-1)
+predict(image)  # 28x28 image, any scale (0-255 or 0-1)
 ```
 
-## Comparaison avec un CNN
+## Comparison with a CNN
 
-`cnn.py` entraîne un petit CNN (2 convolutions + 2 couches denses, 3 époques, ~15 s sur un Mac M-series) et sauve ses poids dans `cnn.pt`. `compare.py` évalue les deux modèles sur les 10 000 images de test :
+`cnn.py` trains a small CNN (2 convolutions and 2 dense layers, 3 epochs, about 15 s on an M-series Mac) and saves its weights to `cnn.pt`. `compare.py` evaluates both models on the 10,000 test images:
 
-|                  | mnist.py            | CNN              |
-|------------------|---------------------|------------------|
-| précision (test) | 95,11 %             | 98,61 %          |
-| paramètres       | 57 octets           | 105 866          |
-| taille           | 155 o de code       | 417 Ko de poids  |
-| temps / image    | 0,18 ms             | 0,10 ms          |
+|                 | mnist.py       | CNN              |
+|-----------------|----------------|------------------|
+| test accuracy   | 95.11%         | 98.61%           |
+| parameters      | 57 bytes       | 105,866          |
+| size            | 155 B of code  | 417 KB of weights|
+| time per image  | 0.18 ms        | 0.10 ms          |
 
-Les deux ont juste sur 94,58 % des images, le CNN seul sur 4,03 %, `mnist.py` seul sur 0,53 %.
+Both are right on 94.58% of the images, only the CNN on 4.03%, only `mnist.py` on 0.53%.
 
 ```bash
-pip install torch
-python cnn.py             # ré-entraîne le CNN (optionnel, cnn.pt est fourni)
+python cnn.py             # retrains the CNN (optional, cnn.pt is included)
 python compare.py
 ```
 
-L'interface de dessin (`python server.py`) affiche les deux prédictions côte à côte, et en dessous la comparaison : ce tableau, la part des images où chaque modèle a raison, et le taux d'erreur par chiffre. Au démarrage, le serveur évalue les deux modèles sur le jeu de test (quelques secondes).
+The drawing interface shows the predictions of both models side by side, and below them the comparison: this table, the share of images each model gets right, and the error rate per digit. At startup the server evaluates both models on the test set, which takes a few seconds.
 
-## Comment ça marche
+## Files
 
-1. **Caractéristiques.** `d(d(X))` applique deux fois `gradient` : on obtient un tenseur de dérivées secondes de forme `(3, 2, 28, 28)`. Multiplié par `X` (diffusion), puis passé dans `fft.irfftn`, il donne un tableau `(3, 2, 28, 54)`. `.T[:,:3].flat[:57]` en garde 57 coefficients.
-2. **Poids.** La chaîne de 57 octets sert de graine : la matrice des poids 10×57 vaut `octet ** k` pour `k = 11…20`, calculée en `int64`. Le dépassement d'entier (arithmétique modulo 2⁶⁴) donne des poids d'allure pseudo-aléatoire, entièrement déterminés par les 57 octets.
-3. **Décision.** Le produit `poids @ caractéristiques` donne 10 scores ; `argmin` choisit le chiffre.
-
-La prédiction ne dépend pas de l'échelle de l'image : multiplier `X` par une constante positive multiplie tous les scores par la même valeur.
-
-## Fichiers
-
-- `mnist.py` : le code golfé, tel quel.
-- `classify.py` : `predict(image)` exécute `mnist.py` sur une image.
-- `evaluate.py` : télécharge le jeu de test MNIST et affiche la précision.
-- `cnn.py` / `cnn.pt` : le CNN de comparaison et ses poids entraînés.
-- `compare.py` : compare les deux modèles sur le jeu de test.
-- `data.py` : téléchargement et lecture de MNIST.
-- `server.py` + `draw.html` : interface de dessin (les deux modèles). Le dessin est recadré, ramené à 20×20 et centré sur son centre de masse dans une image 28×28, comme dans MNIST.
+- `mnist.py`: the golfed code, unchanged.
+- `classify.py`: `predict(image)` runs `mnist.py` on one image.
+- `evaluate.py`: measures the accuracy of `mnist.py` on the MNIST test set.
+- `cnn.py`, `cnn.pt`: the comparison CNN and its trained weights.
+- `compare.py`: compares both models on the test set.
+- `data.py`: downloads and reads MNIST.
+- `server.py`, `draw.html`: the drawing interface. The drawing is cropped, scaled to 20×20 and centered on its center of mass in a 28×28 image, as in MNIST.
+- `HOW_IT_WORKS.md`: the mathematics of `mnist.py` and of the CNN.
+- `docs/make_figures.py`, `docs/experiments.py`: the figures and extra numbers of `HOW_IT_WORKS.md`.
