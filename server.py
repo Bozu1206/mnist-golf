@@ -10,13 +10,18 @@ import numpy as np
 
 import classify
 import cnn
+import compare
 
 PAGE = (pathlib.Path(__file__).parent / "draw.html").read_bytes()
+STATS = b"{}"
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        self._send(200, "text/html; charset=utf-8", PAGE)
+        if self.path == "/stats":
+            self._send(200, "application/json", STATS)
+        else:
+            self._send(200, "text/html; charset=utf-8", PAGE)
 
     def do_POST(self):
         pixels = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -36,5 +41,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    print("évaluation des deux modèles sur le jeu de test…")
+    STATS = json.dumps(compare.stats()).encode()
     print("http://localhost:8000")
     HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()

@@ -52,7 +52,7 @@ python cnn.py             # ré-entraîne le CNN (optionnel, cnn.pt est fourni)
 python compare.py
 ```
 
-L'interface de dessin affiche les deux prédictions côte à côte.
+L'interface de dessin (`python server.py`) affiche les deux prédictions côte à côte, et en dessous la comparaison : ce tableau, la part des images où chaque modèle a raison, et le taux d'erreur par chiffre. Au démarrage, le serveur évalue les deux modèles sur le jeu de test (quelques secondes).
 
 ## Comment ça marche
 

@@ -4,28 +4,50 @@
 <meta charset="utf-8">
 <title>mnist-golf</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #f4f1ea; color: #222;
-         display: flex; flex-direction: column; align-items: center; margin-top: 40px; }
+  :root { --golf: #d0632b; --cnn: #2b6fd0; --ink: #222; --muted: #6b665d; --line: #ddd7cc; }
+  body { font-family: system-ui, sans-serif; background: #f4f1ea; color: var(--ink);
+         display: flex; flex-direction: column; align-items: center; margin: 40px 0; }
   h1 { font-size: 18px; font-weight: 600; margin: 0 0 16px; }
-  .row { display: flex; gap: 28px; align-items: center; }
-  #pad { background: #000; border-radius: 8px; cursor: crosshair; touch-action: none; }
-  #small { width: 112px; height: 112px; image-rendering: pixelated; background: #000;
-           border-radius: 4px; }
-  .digit { font-size: 120px; font-weight: 700; width: 110px; text-align: center; line-height: 1; }
-  .side { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; color: #666; }
-  button { margin-top: 16px; font: inherit; padding: 8px 20px; border: 1px solid #222;
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+  .row { display: flex; gap: 20px 28px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 0 16px; }
+  #pad { width: min(280px, 80vw); height: min(280px, 80vw); background: #000; border-radius: 8px; cursor: crosshair; touch-action: none; }
+  #small { width: 112px; height: 112px; image-rendering: pixelated; background: #000; border-radius: 4px; }
+  .digit { font-size: 100px; font-weight: 700; width: 90px; text-align: center; line-height: 1; }
+  #golf { color: var(--golf); } #cnn { color: var(--cnn); }
+  .side { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  button { margin-top: 16px; font: inherit; padding: 8px 20px; border: 1px solid var(--ink);
            background: #fff; border-radius: 6px; cursor: pointer; }
+  #compare { width: min(720px, calc(100% - 32px)); box-sizing: border-box; margin-top: 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .card { box-sizing: border-box; min-width: 0; overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; }
+  .note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; color: var(--muted); font-weight: 400; }
+  tr:last-child td { border-bottom: none; }
+  th.golf { color: var(--golf); } th.cnn { color: var(--cnn); }
+  td.big { font-size: 20px; font-weight: 700; }
+  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .stack { display: flex; height: 28px; border-radius: 4px; overflow: hidden; gap: 2px; }
+  .stack div { min-width: 2px; }
+  svg text { font-size: 12px; fill: var(--muted); font-family: system-ui, sans-serif; }
+  #loading { font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
 <h1>Dessine un chiffre</h1>
 <div class="row">
   <canvas id="pad" width="280" height="280"></canvas>
-  <div class="side"><canvas id="small" width="28" height="28"></canvas>ce que voit le modèle</div>
+  <div class="side"><canvas id="small" width="28" height="28"></canvas>ce que voient les modèles</div>
   <div class="side"><div class="digit" id="golf">–</div>mnist.py (3 lignes)</div>
   <div class="side"><div class="digit" id="cnn">–</div>CNN</div>
 </div>
 <button id="clear">Effacer</button>
+
+<div id="compare">
+  <div id="loading">Chargement de la comparaison…</div>
+</div>
+
 <script>
 const pad = document.getElementById('pad'), ctx = pad.getContext('2d');
 const small = document.getElementById('small'), sctx = small.getContext('2d');
@@ -40,7 +62,7 @@ function clear() {
 clear();
 document.getElementById('clear').onclick = clear;
 
-function pos(e) { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function pos(e) { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * 280 / r.width, (e.clientY - r.top) * 280 / r.height]; }
 pad.onpointerdown = e => { drawing = true; last = pos(e); pad.setPointerCapture(e.pointerId); stroke(e); };
 pad.onpointermove = e => { if (drawing) stroke(e); };
 pad.onpointerup = () => { drawing = false; classify(); };
@@ -83,6 +105,64 @@ async function classify() {
   const res = await r.json();
   for (const k in outs) outs[k].textContent = res[k];
 }
+
+// ---- comparison on the MNIST test set ----
+const pct = (x, d = 2) => (100 * x).toFixed(d).replace('.', ',') + ' %';
+
+function renderCompare(s) {
+  const g = s.golf, c = s.cnn;
+  const errMax = Math.max(...g.per_digit.map(a => 1 - a), ...c.per_digit.map(a => 1 - a));
+  const top = Math.ceil(errMax * 100 / 4) * 4 / 100;  // axis max, multiple of 4 % so ticks are whole
+  const W = 672, H = 220, L = 40, B = 24, T = 8, bw = 18;
+  const y = v => T + (H - T - B) * (1 - v / top);
+  const step = (W - L) / 10;
+  let bars = '', grid = '';
+  for (let t = 0; t <= top + 1e-9; t += top / 4)
+    grid += `<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/>` +
+            `<text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${Math.round(t * 100)} %</text>`;
+  for (let k = 0; k < 10; k++) {
+    const x = L + step * k + step / 2;
+    for (const [m, dx, col] of [[g, -bw - 1, 'var(--golf)'], [c, 1, 'var(--cnn)']]) {
+      const e = 1 - m.per_digit[k];
+      bars += `<rect x="${x + dx}" y="${y(e)}" width="${bw}" height="${y(0) - y(e)}" rx="2" fill="${col}">` +
+              `<title>chiffre ${k} : ${pct(e, 1)} d'erreurs</title></rect>`;
+    }
+    bars += `<text x="${x}" y="${H - 6}" text-anchor="middle" style="fill:#222;font-weight:600">${k}</text>`;
+  }
+  const seg = (v, col, label) => `<div style="flex:${v};background:${col}" title="${label} : ${pct(v)}"></div>`;
+  document.getElementById('compare').innerHTML = `
+    <div class="card">
+      <h2>Comparaison sur le jeu de test</h2>
+      <p class="note">${s.n.toLocaleString('fr')} images MNIST que ni l'un ni l'autre n'a vues.</p>
+      <table>
+        <tr><th></th><th class="golf">mnist.py</th><th class="cnn">CNN</th></tr>
+        <tr><td>précision</td><td class="big">${pct(g.accuracy)}</td><td class="big">${pct(c.accuracy)}</td></tr>
+        <tr><td>erreurs</td><td>${Math.round((1 - g.accuracy) * s.n)}</td><td>${Math.round((1 - c.accuracy) * s.n)}</td></tr>
+        <tr><td>paramètres</td><td>${g.params}</td><td>${c.params}</td></tr>
+        <tr><td>taille</td><td>${g.size}</td><td>${c.size}</td></tr>
+        <tr><td>temps par image</td><td>${g.ms_per_image.toFixed(2).replace('.', ',')} ms</td><td>${c.ms_per_image.toFixed(2).replace('.', ',')} ms</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Qui a raison ?</h2>
+      <div class="legend">
+        <span><i style="background:#8a8478"></i>les deux : ${pct(s.both)}</span>
+        <span><i style="background:var(--cnn)"></i>seul le CNN : ${pct(s.only_cnn)}</span>
+        <span><i style="background:var(--golf)"></i>seul mnist.py : ${pct(s.only_golf)}</span>
+        <span><i style="background:#d8d2c6"></i>aucun : ${pct(s.neither)}</span>
+      </div>
+      <div class="stack">
+        ${seg(s.both, '#8a8478', 'les deux')}${seg(s.only_cnn, 'var(--cnn)', 'seul le CNN')}${seg(s.only_golf, 'var(--golf)', 'seul mnist.py')}${seg(s.neither, '#d8d2c6', 'aucun')}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Taux d'erreur par chiffre</h2>
+      <div class="legend"><span><i style="background:var(--golf)"></i>mnist.py</span><span><i style="background:var(--cnn)"></i>CNN</span></div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${grid}${bars}</svg>
+    </div>`;
+}
+
+fetch('/stats').then(r => r.json()).then(renderCompare);
 </script>
 </body>
 </html>
