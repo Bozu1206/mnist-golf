@@ -20,6 +20,12 @@ python evaluate.py        # télécharge le jeu de test et mesure la précision
 python evaluate.py 1000   # sur les 1000 premières images seulement
 ```
 
+Pour dessiner un chiffre à la souris :
+
+```bash
+python server.py          # puis ouvrir http://localhost:8000
+```
+
 Depuis Python :
 
 ```python
@@ -40,3 +46,4 @@ La prédiction ne dépend pas de l'échelle de l'image : multiplier `X` par une 
 - `mnist.py` : le code golfé, tel quel.
 - `classify.py` : `predict(image)` exécute `mnist.py` sur une image.
 - `evaluate.py` : télécharge le jeu de test MNIST et affiche la précision.
+- `server.py` + `draw.html` : interface de dessin. Le dessin est recadré, ramené à 20×20 et centré sur son centre de masse dans une image 28×28, comme dans MNIST.

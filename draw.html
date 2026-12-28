@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mnist-golf</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f4f1ea; color: #222;
+         display: flex; flex-direction: column; align-items: center; margin-top: 40px; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 16px; }
+  .row { display: flex; gap: 28px; align-items: center; }
+  #pad { background: #000; border-radius: 8px; cursor: crosshair; touch-action: none; }
+  #small { width: 112px; height: 112px; image-rendering: pixelated; background: #000;
+           border-radius: 4px; }
+  #digit { font-size: 120px; font-weight: 700; width: 110px; text-align: center; line-height: 1; }
+  .side { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+  button { margin-top: 16px; font: inherit; padding: 8px 20px; border: 1px solid #222;
+           background: #fff; border-radius: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Dessine un chiffre</h1>
+<div class="row">
+  <canvas id="pad" width="280" height="280"></canvas>
+  <div class="side"><canvas id="small" width="28" height="28"></canvas>ce que voit le modèle</div>
+  <div class="side"><div id="digit">–</div>prédiction</div>
+</div>
+<button id="clear">Effacer</button>
+<script>
+const pad = document.getElementById('pad'), ctx = pad.getContext('2d');
+const small = document.getElementById('small'), sctx = small.getContext('2d');
+const out = document.getElementById('digit');
+let drawing = false, last = null, pending = false;
+
+function clear() {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 280, 280);
+  sctx.fillStyle = '#000'; sctx.fillRect(0, 0, 28, 28);
+  out.textContent = '–';
+}
+clear();
+document.getElementById('clear').onclick = clear;
+
+function pos(e) { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+pad.onpointerdown = e => { drawing = true; last = pos(e); pad.setPointerCapture(e.pointerId); stroke(e); };
+pad.onpointermove = e => { if (drawing) stroke(e); };
+pad.onpointerup = () => { drawing = false; classify(); };
+
+function stroke(e) {
+  const p = pos(e);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 20; ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke();
+  last = p;
+  if (!pending) { pending = true; setTimeout(() => { pending = false; classify(); }, 120); }
+}
+
+// MNIST-style preprocessing: crop, fit in 20x20 keeping aspect ratio,
+// then center by center of mass in a 28x28 image.
+function to28() {
+  const big = ctx.getImageData(0, 0, 280, 280).data;
+  let x0 = 280, y0 = 280, x1 = -1, y1 = -1;
+  for (let y = 0; y < 280; y++) for (let x = 0; x < 280; x++)
+    if (big[(y * 280 + x) * 4] > 0) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, s = 20 / Math.max(w, h);
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = 28;
+  const t = tmp.getContext('2d');
+  t.fillStyle = '#000'; t.fillRect(0, 0, 28, 28);
+  t.imageSmoothingQuality = 'high';
+  t.drawImage(pad, x0, y0, w, h, 14 - w * s / 2, 14 - h * s / 2, w * s, h * s);
+  let px = t.getImageData(0, 0, 28, 28).data, m = 0, cx = 0, cy = 0;
+  for (let i = 0; i < 784; i++) { const v = px[i * 4]; m += v; cx += v * (i % 28); cy += v * Math.floor(i / 28); }
+  const dx = Math.round(13.5 - cx / m), dy = Math.round(13.5 - cy / m);
+  sctx.fillStyle = '#000'; sctx.fillRect(0, 0, 28, 28);
+  sctx.drawImage(tmp, dx, dy);
+  px = sctx.getImageData(0, 0, 28, 28).data;
+  return Array.from({ length: 784 }, (_, i) => px[i * 4]);
+}
+
+async function classify() {
+  const pixels = to28();
+  if (!pixels) return;
+  const r = await fetch('/', { method: 'POST', body: JSON.stringify(pixels) });
+  out.textContent = (await r.json()).digit;
+}
+</script>
+</body>
+</html>
