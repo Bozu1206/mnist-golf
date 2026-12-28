@@ -1,4 +1,4 @@
-"""Small web UI: draw a digit, mnist.py guesses it.
+"""Small web UI: draw a digit, mnist.py and the CNN guess it.
 
     python server.py      # then open http://localhost:8000
 """
@@ -8,7 +8,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import numpy as np
 
-from classify import predict
+import classify
+import cnn
 
 PAGE = (pathlib.Path(__file__).parent / "draw.html").read_bytes()
 
@@ -20,7 +21,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         pixels = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         image = np.array(pixels, dtype=float).reshape(28, 28)
-        body = json.dumps({"digit": predict(image)}).encode()
+        body = json.dumps({"golf": classify.predict(image), "cnn": cnn.predict(image)}).encode()
         self._send(200, "application/json", body)
 
     def _send(self, code, kind, body):

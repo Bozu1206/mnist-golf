@@ -11,7 +11,7 @@
   #pad { background: #000; border-radius: 8px; cursor: crosshair; touch-action: none; }
   #small { width: 112px; height: 112px; image-rendering: pixelated; background: #000;
            border-radius: 4px; }
-  #digit { font-size: 120px; font-weight: 700; width: 110px; text-align: center; line-height: 1; }
+  .digit { font-size: 120px; font-weight: 700; width: 110px; text-align: center; line-height: 1; }
   .side { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; color: #666; }
   button { margin-top: 16px; font: inherit; padding: 8px 20px; border: 1px solid #222;
            background: #fff; border-radius: 6px; cursor: pointer; }
@@ -22,19 +22,20 @@
 <div class="row">
   <canvas id="pad" width="280" height="280"></canvas>
   <div class="side"><canvas id="small" width="28" height="28"></canvas>ce que voit le modèle</div>
-  <div class="side"><div id="digit">–</div>prédiction</div>
+  <div class="side"><div class="digit" id="golf">–</div>mnist.py (3 lignes)</div>
+  <div class="side"><div class="digit" id="cnn">–</div>CNN</div>
 </div>
 <button id="clear">Effacer</button>
 <script>
 const pad = document.getElementById('pad'), ctx = pad.getContext('2d');
 const small = document.getElementById('small'), sctx = small.getContext('2d');
-const out = document.getElementById('digit');
+const outs = { golf: document.getElementById('golf'), cnn: document.getElementById('cnn') };
 let drawing = false, last = null, pending = false;
 
 function clear() {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 280, 280);
   sctx.fillStyle = '#000'; sctx.fillRect(0, 0, 28, 28);
-  out.textContent = '–';
+  for (const o of Object.values(outs)) o.textContent = '–';
 }
 clear();
 document.getElementById('clear').onclick = clear;
@@ -79,7 +80,8 @@ async function classify() {
   const pixels = to28();
   if (!pixels) return;
   const r = await fetch('/', { method: 'POST', body: JSON.stringify(pixels) });
-  out.textContent = (await r.json()).digit;
+  const res = await r.json();
+  for (const k in outs) outs[k].textContent = res[k];
 }
 </script>
 </body>
