@@ -1,6 +1,6 @@
 # mnist-golf
 
-An MNIST classifier in three lines of NumPy, with no training at run time:
+An MNIST classifier in three lines of NumPy, with no training at run time, [found by Miles Cranmer using Astra and PySR](https://x.com/MilesCranmer/status/2137236204248764563) : 
 
 ```python
 from numpy import*
